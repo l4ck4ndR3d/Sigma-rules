@@ -1,0 +1,41 @@
+title: Broken Access Control - Forced Browsing to Admin Actions
+id: c762b6d6-3dcf-4153-aff8-c2b5056c5b88
+status: experimental
+description: Detects attempts to access administrative/management functionality using state-changing
+  HTTP methods. Inspired by common broken access control patterns (forced browsing / unprotected
+  functionality / vertical privilege escalation).
+references:
+  - https://portswigger.net/web-security/access-control
+  - https://portswigger.net/kb/issues/00100850_broken-access-control
+author: updated-rule-sets
+date: 2026-02-18
+tags:
+  - attack.privilege_escalation
+  - cwe.284
+  - owasp.a01_2025
+logsource:
+  category: webserver
+detection:
+  selection_method:
+    cs-method:
+      - POST
+      - PUT
+      - DELETE
+      - PATCH
+  selection_admin_paths:
+    cs-uri-stem|re:
+      - '(?i)^/(admin|administrator|adminpanel|controlpanel|manage|manager|wp-admin|phpmyadmin|console|config|git)(/|$)'
+
+  selection_success:
+    sc-status: 
+      - 200
+      - 204
+  condition: selection_method and selection_admin_paths and selection_success
+  
+falsepositives:
+  - Legitimate administrative actions by authorized administrators
+  - Management endpoints exposed intentionally behind network ACLs
+  - Security testing or vulnerability scanning
+
+level: high
+

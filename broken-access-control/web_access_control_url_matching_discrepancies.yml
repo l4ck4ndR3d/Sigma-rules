@@ -1,0 +1,50 @@
+title: Broken Access Control - URL Matching Discrepancy Bypass Indicators
+id: 6c322e4b-6c66-4497-a957-434613937b25
+status: experimental
+description: Detects common URL-matching discrepancy techniques used to bypass access controls, such as
+  case changes, trailing slashes, and suffix pattern matching (e.g., /admin/deleteUser.anything).
+references:
+  - https://portswigger.net/web-security/access-control
+author: updated-rule-sets
+date: 2026-02-18
+tags:
+  - attack.privilege_escalation
+  - cwe.284
+  - owasp.a01_2025
+logsource:
+  category: webserver
+detection:
+  selection_method:
+    cs-method:
+      - GET
+      - POST
+      - DELETE
+      - PATCH
+      - PUT
+
+  selection_admin_case:
+    cs-uri-stem|re:
+      - '^/(admin|administrator)/'
+
+  selection_suffix_pattern:
+    cs-uri-stem|re:
+      - '(?i).*/admin/[^\\s\\?]+\\.[a-z0-9]{1,8}($|\\?)'
+
+  selection_trailing_slash:
+    cs-uri-stem|re:
+      - '(?i).*/admin/[^\\s\\?]+/($|\\?)'
+  
+  selection_success:
+    sc-status:200
+
+  condition: selection_method and
+             (selection_admin_case or selection_suffix_pattern or selection_trailing_slash)
+             and selection_success
+
+falsepositives:
+  - Applications intentionally supporting case-sensitive routing
+  - REST APIs using extension-based content negotiation
+  - Legitimate admin users accessing resources
+
+level: medium
+

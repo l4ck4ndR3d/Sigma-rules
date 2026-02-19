@@ -1,0 +1,75 @@
+title: SSRF - Internal Target Access and Filter Bypass Strings in Requests
+id: 0d1c6212-9c3b-4f85-b2ef-f7dcfe3e8f3d
+status: experimental
+description: Detects SSRF indicators in web logs including internal targets (localhost/private ranges/metadata)
+  and common SSRF filter bypass representations (IPv6, decimal/octal/hex IPs, nip.io, URL schemes).
+references:
+  - https://portswigger.net/web-security/ssrf
+  - https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Server%20Side%20Request%20Forgery/README.md
+author: updated-rule-sets
+date: 2026-02-18
+tags:
+  - attack.initial_access
+  - cwe.918
+  - owasp.a01_2025
+logsource:
+  category: webserver
+detection:
+  selection_param_names:
+    cs-uri-query|contains:
+      - 'url='
+      - 'uri='
+      - 'target='
+      - 'dest='
+      - 'destination='
+      - 'redirect='
+      - 'next='
+      - 'callback='
+      - 'return='
+      - 'continue='
+      - 'path='
+      - 'stockApi='
+      - 'image='
+      - 'file='
+      - 'feed='
+  keywords:
+    # Cloud metadata / internal pivot
+    - '169.254.169.254'
+    - 'latest/meta-data'
+    - 'metadata.google.internal'
+    # Loopback / localhost variants
+    - 'localhost'
+    - '127.0.0.1'
+    - '127.1'
+    - '0.0.0.0'
+    - '[::]'
+    - '::1'
+    - '[0000::1]'
+    - '::ffff:127.0.0.1'
+    # Encoded / alternate IP representations
+    - '2130706433'
+    - '2852039166'
+    - '0177.0.0.1'
+    - '0x7f000001'
+    - '0xa9fea9fe'
+    # DNS tricks / redirects
+    - 'nip.io'
+    - 'localtest.me'
+    - 'localh.st'
+    # URL scheme abuse
+    - 'file://'
+    - 'gopher://'
+    - 'dict://'
+    - 'ldap://'
+    - 'sftp://'
+    - 'tftp://'
+    - 'netdoc://'
+    - 'jar:'
+  filter_404:
+    sc-status: 404
+  condition: selection_param_names and keywords and not filter_404
+falsepositives:
+  - Legitimate URL fetching features with strong allowlisting and blocked internal ranges
+  - Security testing / SSRF scanners
+level: high
+

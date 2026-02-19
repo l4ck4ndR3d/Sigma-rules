@@ -1,0 +1,67 @@
+title: CSRF - State-Changing Request with Missing or Null Origin/Referer
+# Working of CSRF:
+# 1. Relevant Action
+# 2. Cookie-based 
+#
+id: 64b3ed24-682c-41b9-849f-94a60f07f61e
+status: experimental
+description: Detects potentially CSRF-relevant requests where a state-changing method is used while Origin/Referer
+  validation signals are missing or null. This is a heuristic and depends on the web log format capturing
+  Origin/Referer and cookies.
+references:
+  - https://portswigger.net/web-security/csrf
+  - https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Cross-Site%20Request%20Forgery/README.md
+author: updated-rule-sets
+date: 2026-02-18
+tags:
+  - attack.credential_access
+  - owasp.a01_2025
+logsource:
+  category: webserver
+detection:
+  selection_method:
+    cs-method:
+      - POST
+      - PUT
+      - DELETE
+      - PATCH
+  selection_sensitive_paths:
+    cs-uri-stem|contains:
+      - '/api/'
+      - '/account'
+      - '/settings'
+      - '/password'
+      - '/email'
+      - '/transfer'
+      - '/admin'
+      - '/profile'
+  
+  selection_session_cookie:
+    cs-cookie|re:
+      - '(?i)(session|sid|jwt|token)='
+  
+  selection_missing_origin:
+    cs-origin:
+      - 'null'
+      - ''
+      - '-'
+
+  selection_missing_referer:
+    cs-referer:
+      - '-'
+      - ''
+  selection_success:
+    sc-status: 200
+
+  condition: selection_method and 
+             selection_sensitive_paths and 
+             selection_session_cookie and 
+             (selection_missing_origin or selection_missing_referer) and 
+             selection_success
+falsepositives:
+  - Native mobile or API clients that omit browser headers
+  - Privacy tools stripping Referer
+  - Legitimate CORS misconfiguration scenarios
+  - Internal automation scripts
+level: medium
+

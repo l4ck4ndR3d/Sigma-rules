@@ -1,0 +1,72 @@
+title: Broken Access Control - URL Override Header Abuse
+id: 9cb7a3fe-1581-40f5-b00e-619f3a0ff494
+status: experimental
+description: Detects potential access control bypass using non-standard URL override headers such as
+  X-Original-URL or X-Rewrite-URL, a known technique when front-end and back-end URL parsing differs.
+references:
+  - https://portswigger.net/web-security/access-control
+author: updated-rule-sets
+date: 2026-02-18
+tags:
+  - attack.privilege_escalation
+  - cwe.284
+  - owasp.a01_2025
+logsource:
+  category: webserver
+detection:
+  selection_method:
+    cs-method:
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - PATCH
+  selection_x_original_url:
+    cs(X-Original-URL)|contains: # override headers
+      - '/admin'
+      - '/administrator'
+      - '/robots.txt'
+      - '/.git'
+      - '/config'
+      - '/api/v1/admin'
+      - '/.env'
+      - '?id=*'
+  selection_x_rewrite_url:
+    cs(X-Rewrite-URL)|contains: # override headers
+      - '/admin'
+      - '/administrator'
+      - '/robots.txt'
+      - '/.git'
+      - '/config'
+      - '/api/v1/admin'
+      - '/.env'
+      - '?id=*'
+      
+  selection_x_forwarded_uri:
+    cs(X-Forwarded-Uri)|contains: # performs in proxy level
+      - '/admin'
+      - '/administrator'
+      - '/robots.txt'
+      - '/.git'
+      - '/config'
+      - '/api/v1/admin'
+      - '/.env'
+      - '?id=*'
+      
+  selection_x_accel_redirect:
+    cs(X-Accel-Redirect)|contains: # Nginx feature thet allows a backend application to tell nginx to server a file to user
+      - '/admin'
+      - '/administrator'
+      - '/robots.txt'
+      - '/.git'
+      - '/config'
+      - '/api/v1/admin'
+      - '/.env'
+      - '?id=*'
+      
+  condition: selection_method and 1 of selection_x_*
+falsepositives:
+  - Reverse proxies that legitimately use these headers in trusted internal networks
+  - Custom routing middleware that logs these headers for benign traffic
+level: high
+

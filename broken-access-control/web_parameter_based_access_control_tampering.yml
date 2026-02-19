@@ -1,0 +1,51 @@
+title: Broken Access Control - Parameter/Cookie Role Tampering Indicators
+id: 06fae5cd-fd7a-4e63-bf9e-ddac5b1f3ca1
+status: experimental
+description: Detects indicators of parameter-based access control manipulation (e.g., role=1, admin=true),
+  a common broken access control pattern where authorization decisions rely on user-controllable data.
+references:
+  - https://portswigger.net/web-security/access-control
+author: updated-rule-sets
+date: 2026-02-18
+tags:
+  - attack.privilege_escalation
+  - cwe.284
+  - owasp.a01_2025
+logsource:
+  category: webserver
+detection:
+
+  selection_method:
+    cs-method:
+      - POST
+      - PUT
+      - PATCH
+      - DELETE
+  
+  selection_sensitive_paths:
+    cs-uri-stem|contains:
+      - '/admin'
+      - '/account'
+      - '/api/'
+      - '/settings'
+      - '/user'
+      - '/profile'
+
+  selection_query:
+    cs-uri-query|re:
+      - '(?i)(^|&)(admin|isadmin|role|roleid|privilege|access)=(admin|true|1|superuser|root)(?:&|$)'
+
+  
+  selection_cookie:
+    cs-cookie|re:
+      - '(?i)(^|;\s*)(admin|isadmin|role)=(admin|true|1)(?:;|$)'
+
+  selection_success:
+    sc-status: 200
+
+  condition: selection_method and selection_sensitive_paths and (selection_query or selection_cookie) and selection_success
+falsepositives:
+  - Applications that legitimately use these parameters but still enforce server-side authorization
+  - Security testing / scanning activity
+level: medium
+
