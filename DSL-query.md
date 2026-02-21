@@ -61,8 +61,6 @@ GET /_aliases?pretty  -  json format result of available indices
 GET /_cat/indices?v
 ```
 
- ![[Pasted image 20260221190656.png]]
-
 ## 📌 Query Context vs Filter Context
 
 Queries consist of:
